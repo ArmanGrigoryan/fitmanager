@@ -12,7 +12,7 @@ export function Footer({ lang, dict }: { lang: Lang; dict: Dictionary }) {
             {dict.footer.privacy}
           </Link>
           <Link href={`/${lang}/login`} className="underline">
-            {dict.nav.admin}
+            {dict.nav.login}
           </Link>
         </nav>
       </div>

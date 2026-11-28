@@ -2,14 +2,14 @@
 
 /* FitManager identity: warm charcoal, brass and cream, serif display type. */
 :root {
-  --bg: #f0faf8;
-  --surface: #fbfffe;
-  --ink: #12302e;
-  --muted: #4c6b68;
-  --line: #cfe6e2;
-  --brass: #0b7a74;
+  --bg: #f6f3ee;
+  --surface: #fffdf9;
+  --ink: #1a1b1d;
+  --muted: #5e5f63;
+  --line: #e2dcd1;
+  --brass: #c2410c;
   --brass-ink: #ffffff;
-  --charcoal: #0e3b38;
+  --charcoal: #17181a;
   --danger: #a3261c;
   --ok: #2f6b3a;
 }
