@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  TRAINER
+  MEMBER
+}
+
+// Subscriptions are demo status only: no payments are taken.
+enum SubStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
+// BOOKED -> ATTENDED | NO_SHOW (marked after the class starts). CANCELLED by the member before the deadline.
+enum BookingStatus {
+  BOOKED
+  ATTENDED
+  NO_SHOW
+  CANCELLED
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String
+  passwordHash  String
+  role          Role           @default(MEMBER)
+  createdAt     DateTime       @default(now())
+  trainer       Trainer?
+  subscriptions Subscription[]
+  bookings      Booking[]
+}
+
+// classesPerWeek = null means unlimited.
+model Plan {
+  id               String         @id @default(cuid())
+  slug             String         @unique
+  nameEn           String
+  nameNl           String
+  nameFr           String
+  descEn           String
+  descNl           String
+  descFr           String
+  priceMonthlyCents Int
+  classesPerWeek   Int?
+  sortOrder        Int            @default(0)
+  active           Boolean        @default(true)
+  subscriptions    Subscription[]
+}
+
+model Subscription {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId    String
+  plan      Plan      @relation(fields: [planId], references: [id])
+  status    SubStatus @default(ACTIVE)
+  startedAt DateTime  @default(now())
+
+  @@index([userId, status])
+}
+
+model Trainer {
+  id       String         @id @default(cuid())
+  slug     String         @unique
+  name     String
+  bioEn    String
+  bioNl    String
+  bioFr    String
+  userId   String?        @unique
+  user     User?          @relation(fields: [userId], references: [id])
+  active   Boolean        @default(true)
+  sessions ClassSession[]
+  templates ClassTemplate[]
+}
+
+model ClassType {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  nameEn      String
+  nameNl      String
+  nameFr      String
+  descEn      String
+  descNl      String
+  descFr      String
+  durationMin Int
+  level       String // "beginner" | "all" | "advanced"
+  sessions    ClassSession[]
+  templates   ClassTemplate[]
+}
+
+// Weekly template used to generate sessions. weekday 0 = Sunday. Times are minutes from midnight (gym local time).
+model ClassTemplate {
+  id          String    @id @default(cuid())
+  classTypeId String
+  classType   ClassType @relation(fields: [classTypeId], references: [id])
+  trainerId   String
+  trainer     Trainer   @relation(fields: [trainerId], references: [id])
+  weekday     Int
+  startMin    Int
+  capacity    Int
+  active      Boolean   @default(true)
+}
+
+model ClassSession {
+  id          String    @id @default(cuid())
+  classTypeId String
+  classType   ClassType @relation(fields: [classTypeId], references: [id])
+  trainerId   String
+  trainer     Trainer   @relation(fields: [trainerId], references: [id])
+  startsAt    DateTime
+  endsAt      DateTime
+  capacity    Int
+  cancelled   Boolean   @default(false)
+  bookings    Booking[]
+
+  @@unique([classTypeId, trainerId, startsAt])
+  @@index([startsAt])
+}
+
+model Booking {
+  id        String        @id @default(cuid())
+  sessionId String
+  session   ClassSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    BookingStatus @default(BOOKED)
+  createdAt DateTime      @default(now())
+
+  @@unique([sessionId, userId])
+  @@index([userId, status])
+}
+
+enum EnquiryType {
+  TRIAL
+  MEMBERSHIP
+}
+
+model Enquiry {
+  id        String      @id @default(cuid())
+  type      EnquiryType
+  name      String
+  email     String
+  phone     String?
+  message   String?
+  planSlug  String?
+  handled   Boolean     @default(false)
+  createdAt DateTime    @default(now())
+}
+
+// Single-row settings (id = 1): booking rules.
+model Setting {
+  id                  Int @id
+  bookAheadDays       Int @default(7) // members can book up to this many days before the class
+  bookCloseMin        Int @default(15) // booking closes this many minutes before the class starts
+  cancelBeforeMin     Int @default(120) // members can cancel until this many minutes before the class starts
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  actor     String
+  action    String
+  entity    String
+  entityId  String?
+  detail    String?
+  createdAt DateTime @default(now())
+}
