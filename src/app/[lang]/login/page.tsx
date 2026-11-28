@@ -6,7 +6,12 @@ import { getDictionary, hasLocale } from "../dictionaries";
 import { signIn } from "@/auth";
 import { db } from "@/lib/db";
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/login">): Promise<Metadata> {
+  const { lang } = await params;
+  if (!hasLocale(lang)) return {};
+  const d = await getDictionary(lang);
+  return { title: d.login.title, robots: { index: false, follow: false } };
+}
 
 export default async function Login({ params, searchParams }: PageProps<"/[lang]/login">) {
   const { lang } = await params;
